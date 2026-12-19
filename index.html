@@ -13,14 +13,20 @@ h1{margin:0;font-size:clamp(20px,5vw,30px);color:#5b3fd0}
 .bar{display:flex;gap:8px}
 .bar button{font:inherit;font-size:15px;font-weight:700;padding:10px 14px;border:0;border-radius:99px;background:#5b3fd0;color:#fff;cursor:pointer;box-shadow:0 3px 0 #3b25a0}
 .bar button:disabled{opacity:.4;cursor:default}
-#pop{flex:none;height:min(22vh,150px);margin:0 12px 8px;background:#fff;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:4vw;padding:6px 14px;text-align:center}
+#wrap{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:4px 12px 12px}
+#pop{flex:1 0 150px;container-type:size;width:100%;max-width:1000px;margin-top:12px;background:#fff;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 14px;text-align:center}
+#row{display:flex;align-items:center;justify-content:center;gap:5vw}
 #hint{font-size:min(4.5vh,6vw);font-weight:800;color:#8a7ac0}
+@container (min-width:1px){#hint{font-size:min(14cqh,9cqw)}}
 #pl{font-size:min(15vh,22vw);font-weight:900;line-height:1}
+@container (min-width:1px){#pl{font-size:min(45cqh,34cqw)}}
 #pe{font-size:min(14vh,20vw);line-height:1}
+@container (min-width:1px){#pe{font-size:min(42cqh,32cqw)}}
 #pw{font-size:min(5.5vh,8vw);font-weight:800;color:#333}
+@container (min-width:1px){#pw{font-size:min(15cqh,11cqw)}}
 #pop.show>*{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
-#grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;padding:4px 12px 16px;max-width:1000px;width:100%;margin:0 auto;align-content:start}
+#grid{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;width:100%;max-width:1000px}
 .k{aspect-ratio:1;border:0;border-radius:18px;font:inherit;font-size:clamp(30px,8vw,56px);font-weight:900;color:#fff;cursor:pointer;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .1s;padding:0}
 .k:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
 .k.b{animation:bn .5s}
@@ -36,8 +42,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
     <button id="sm" disabled>⤡ Smaller</button>
   </div>
 </header>
-<div id="pop"><div id="hint">👆 Tap any letter!</div><div id="pl" hidden></div><div id="pe" hidden></div><div id="pw" hidden></div></div>
+<div id="wrap">
 <div id="grid"></div>
+<div id="pop"><div id="hint">👆 Tap any letter!</div><div id="row"><div id="pl" hidden></div><div id="pe" hidden></div></div><div id="pw" hidden></div></div>
+</div>
 <canvas id="c"></canvas>
 <script>
 const W={A:['🍎','Apple'],B:['⚽','Ball'],C:['🐱','Cat'],D:['🐶','Dog'],E:['🐘','Elephant'],F:['🐟','Fish'],G:['🍇','Grapes'],H:['🐔','Hen'],I:['🍦','Ice-cream'],J:['🏺','Jug'],K:['🪁','Kite'],L:['🦁','Lion'],M:['🐵','Monkey'],N:['🪺','Nest'],O:['🍊','Orange'],P:['🦜','Parrot'],Q:['👸','Queen'],R:['🐀','Rat'],S:['🚢','Ship'],T:['🐯','Tiger'],U:['☂️','Umbrella'],V:['🚐','Van'],W:['⌚','Watch'],X:['🎄','Xmas'],Y:['🐂','Yak'],Z:['🦓','Zebra']};
@@ -70,6 +78,7 @@ function pick(L,b,x,y){
   $('pl').textContent=L;$('pl').style.color=b.style.background;
   $('pe').textContent=e;$('pw').textContent=L+' for '+w;
   pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');
+  try{pop.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}
   clearTimeout(hideT);
   hideT=setTimeout(()=>{['pl','pe','pw'].forEach(id=>$(id).hidden=true);$('hint').hidden=false;pop.classList.remove('show')},2000);
   b.classList.remove('b');void b.offsetWidth;b.classList.add('b');
