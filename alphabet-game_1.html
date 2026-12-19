@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ABC Grid – Alphabet Game for Kids</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overflow:hidden}
+body{background:linear-gradient(160deg,#fff3c4,#ffd9ec 55%,#d6ecff);display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(20px,5vw,30px);color:#5b3fd0}
+.bar{display:flex;gap:8px}
+.bar button{font:inherit;font-size:15px;font-weight:700;padding:10px 14px;border:0;border-radius:99px;background:#5b3fd0;color:#fff;cursor:pointer;box-shadow:0 3px 0 #3b25a0}
+.bar button:disabled{opacity:.4;cursor:default}
+#pop{flex:none;height:min(22vh,150px);margin:0 12px 8px;background:#fff;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:4vw;padding:6px 14px;text-align:center}
+#hint{font-size:min(4.5vh,6vw);font-weight:800;color:#8a7ac0}
+#pl{font-size:min(15vh,22vw);font-weight:900;line-height:1}
+#pe{font-size:min(14vh,20vw);line-height:1}
+#pw{font-size:min(5.5vh,8vw);font-weight:800;color:#333}
+#pop.show>*{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+#grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;padding:4px 12px 16px;max-width:1000px;width:100%;margin:0 auto;align-content:start}
+.k{aspect-ratio:1;border:0;border-radius:18px;font:inherit;font-size:clamp(30px,8vw,56px);font-weight:900;color:#fff;cursor:pointer;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .1s;padding:0}
+.k:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.k.b{animation:bn .5s}
+@keyframes bn{40%{transform:scale(1.2) rotate(-6deg)}}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔤 ABC Grid</h1>
+  <div class="bar">
+    <button id="fs">⛶ Fullscreen</button>
+    <button id="sm" disabled>⤡ Smaller</button>
+  </div>
+</header>
+<div id="pop"><div id="hint">👆 Tap any letter!</div><div id="pl" hidden></div><div id="pe" hidden></div><div id="pw" hidden></div></div>
+<div id="grid"></div>
+<canvas id="c"></canvas>
+<script>
+const W={A:['🍎','Apple'],B:['⚽','Ball'],C:['🐱','Cat'],D:['🐶','Dog'],E:['🐘','Elephant'],F:['🐟','Fish'],G:['🍇','Grapes'],H:['🐔','Hen'],I:['🍦','Ice-cream'],J:['🏺','Jug'],K:['🪁','Kite'],L:['🦁','Lion'],M:['🐵','Monkey'],N:['🪺','Nest'],O:['🍊','Orange'],P:['🦜','Parrot'],Q:['👸','Queen'],R:['🐀','Rat'],S:['🚢','Ship'],T:['🐯','Tiger'],U:['☂️','Umbrella'],V:['🚐','Van'],W:['⌚','Watch'],X:['🎄','Xmas'],Y:['🐂','Yak'],Z:['🦓','Zebra']};
+const SAY={A:'Ay',B:'Bee',C:'See',D:'Dee',E:'Ee',F:'Eff',G:'Jee',H:'Aych',I:'Eye',J:'Jay',K:'Kay',L:'El',M:'Em',N:'En',O:'Oh',P:'Pee',Q:'Cue',R:'Are',S:'Ess',T:'Tee',U:'You',V:'Vee',W:'Double you',X:'Ex',Y:'Why',Z:'Zee'};
+const $=id=>document.getElementById(id);
+const grid=$('grid'),pop=$('pop'),cv=$('c'),cx=cv.getContext('2d');
+let parts=[],ac=null,hideT=null,CW,CH;
+function rs(){CW=cv.width=innerWidth;CH=cv.height=innerHeight}rs();addEventListener('resize',rs);
+Object.keys(W).forEach((L,i)=>{
+  const b=document.createElement('button');
+  b.className='k';b.textContent=L;b.setAttribute('aria-label',L+' for '+W[L][1]);
+  b.style.background=`hsl(${i*360/26},75%,55%)`;
+  b.addEventListener('click',e=>pick(L,b,e.clientX,e.clientY));
+  grid.appendChild(b);
+});
+function tone(i){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const sc=[0,2,4,7,9],t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+    o.type='triangle';o.frequency.value=262*Math.pow(2,(sc[i%5]+(i%10<5?0:12))/12);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.5);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(t+.55);
+  }catch(e){}
+}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.8;u.pitch=1.3;speechSynthesis.speak(u)}catch(e){}}
+function pick(L,b,x,y){
+  const [e,w]=W[L],i=L.charCodeAt(0)-65;
+  $('hint').hidden=true;['pl','pe','pw'].forEach(id=>$(id).hidden=false);
+  $('pl').textContent=L;$('pl').style.color=b.style.background;
+  $('pe').textContent=e;$('pw').textContent=L+' for '+w;
+  pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');
+  clearTimeout(hideT);
+  hideT=setTimeout(()=>{['pl','pe','pw'].forEach(id=>$(id).hidden=true);$('hint').hidden=false;pop.classList.remove('show')},2000);
+  b.classList.remove('b');void b.offsetWidth;b.classList.add('b');
+  tone(i);say(SAY[L]+' for '+w);
+  const px=x||CW/2,py=y||CH/2;
+  for(let k=0;k<40;k++){const a=Math.random()*6.28,s=3+Math.random()*9;
+    parts.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,l:1,e:k%4===0?e:null,c:`hsl(${Math.random()*360},90%,60%)`,s:18+Math.random()*22});}
+}
+addEventListener('keydown',ev=>{
+  if(ev.ctrlKey||ev.metaKey||ev.altKey||ev.repeat)return;
+  const L=ev.key.toUpperCase();
+  if(/^[A-Z]$/.test(L)){const b=grid.children[L.charCodeAt(0)-65];const r=b.getBoundingClientRect();pick(L,b,r.left+r.width/2,r.top+r.height/2)}
+});
+(function loop(){
+  cx.clearRect(0,0,CW,CH);
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.l-=.015;cx.globalAlpha=Math.max(p.l,0);
+    if(p.e){cx.font=p.s+'px serif';cx.fillText(p.e,p.x,p.y)}else{cx.fillStyle=p.c;cx.fillRect(p.x,p.y,10,6)}}
+  cx.globalAlpha=1;parts=parts.filter(p=>p.l>0);requestAnimationFrame(loop);
+})();
+const de=document.documentElement;
+const canFS=!!(de.requestFullscreen||de.webkitRequestFullscreen);
+if(!canFS){$('fs').style.display='none';$('sm').style.display='none'}
+function inFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+function sync(){$('fs').disabled=inFS();$('sm').disabled=!inFS()}
+$('fs').addEventListener('click',()=>{try{(de.requestFullscreen||de.webkitRequestFullscreen).call(de)}catch(e){}});
+$('sm').addEventListener('click',()=>{try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}});
+document.addEventListener('fullscreenchange',sync);
+document.addEventListener('webkitfullscreenchange',sync);
+</script>
+</body>
+</html>
